@@ -1,5 +1,5 @@
-import React from "react";
-import { View, StyleSheet, Pressable } from "react-native";
+import React, { useState } from "react";
+import { View, StyleSheet, Pressable, Modal, Alert, Switch, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -9,7 +9,15 @@ import * as Haptics from "expo-haptics";
 import { GradientBackground, GradientPresets } from "@/components/GradientBackground";
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { ThemedText } from "@/components/ThemedText";
+import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
+import { useBudget } from "@/context/BudgetContext";
+import {
+  useSettings,
+  currencyNames,
+  locationAccuracyLabels,
+  privacyModeLabels,
+} from "@/context/SettingsContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
 
 interface SettingsItemProps {
@@ -19,9 +27,18 @@ interface SettingsItemProps {
   onPress: () => void;
   showChevron?: boolean;
   danger?: boolean;
+  rightElement?: React.ReactNode;
 }
 
-function SettingsItem({ icon, title, subtitle, onPress, showChevron = true, danger = false }: SettingsItemProps) {
+function SettingsItem({
+  icon,
+  title,
+  subtitle,
+  onPress,
+  showChevron = true,
+  danger = false,
+  rightElement,
+}: SettingsItemProps) {
   const { theme } = useTheme();
   const textColor = danger ? theme.error : theme.text;
 
@@ -34,33 +51,123 @@ function SettingsItem({ icon, title, subtitle, onPress, showChevron = true, dang
       ]}
       onPress={onPress}
     >
-      <View style={[styles.settingsIconCircle, { backgroundColor: danger ? theme.error + "20" : theme.primary + "20" }]}>
+      <View
+        style={[
+          styles.settingsIconCircle,
+          { backgroundColor: danger ? theme.error + "20" : theme.primary + "20" },
+        ]}
+      >
         <Feather name={icon} size={20} color={danger ? theme.error : theme.primary} />
       </View>
       <View style={styles.settingsContent}>
         <ThemedText type="body" style={[styles.settingsTitle, { color: textColor }]}>
           {title}
         </ThemedText>
-        {subtitle && (
+        {subtitle ? (
           <ThemedText type="small" style={{ color: theme.textSecondary }}>
             {subtitle}
           </ThemedText>
-        )}
+        ) : null}
       </View>
-      {showChevron && <Feather name="chevron-right" size={20} color={theme.textSecondary} />}
+      {rightElement ? rightElement : null}
+      {showChevron && !rightElement ? (
+        <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+      ) : null}
     </Pressable>
   );
 }
+
+type ModalType = "privacy" | "location" | "currency" | "family" | null;
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme, isDark } = useTheme();
+  const { getTotalIncome, getTotalExpenses, clearAllTransactions } = useBudget();
+  const { settings, updateSettings } = useSettings();
 
-  const handlePress = () => {
+  const [activeModal, setActiveModal] = useState<ModalType>(null);
+  const [editFamilyName, setEditFamilyName] = useState(settings.familyName);
+  const [editMemberCount, setEditMemberCount] = useState(String(settings.familyMemberCount));
+
+  const totalIncome = getTotalIncome();
+  const totalExpenses = getTotalExpenses();
+
+  const handleToggleNotifications = async () => {
     Haptics.selectionAsync();
+    await updateSettings({ notificationsEnabled: !settings.notificationsEnabled });
   };
+
+  const handlePrivacyChange = async (mode: "public" | "friends" | "private") => {
+    Haptics.selectionAsync();
+    await updateSettings({ privacyMode: mode });
+    setActiveModal(null);
+  };
+
+  const handleLocationChange = async (accuracy: "high" | "medium" | "low") => {
+    Haptics.selectionAsync();
+    await updateSettings({ locationAccuracy: accuracy });
+    setActiveModal(null);
+  };
+
+  const handleCurrencyChange = async (currency: "USD" | "EUR" | "GBP" | "CAD" | "AUD") => {
+    Haptics.selectionAsync();
+    await updateSettings({ currency });
+    setActiveModal(null);
+  };
+
+  const handleSaveFamilyInfo = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await updateSettings({
+      familyName: editFamilyName || "Family Account",
+      familyMemberCount: parseInt(editMemberCount) || 1,
+    });
+    setActiveModal(null);
+  };
+
+  const handleClearData = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    Alert.alert(
+      "Clear All Data",
+      "This will delete all your transactions and reset the app. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Clear Data",
+          style: "destructive",
+          onPress: async () => {
+            await clearAllTransactions();
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          },
+        },
+      ]
+    );
+  };
+
+  const renderOptionItem = (
+    label: string,
+    isSelected: boolean,
+    onPress: () => void
+  ) => (
+    <Pressable
+      key={label}
+      style={[
+        styles.optionItem,
+        { backgroundColor: isSelected ? theme.primary + "20" : theme.backgroundSecondary },
+        { borderColor: isSelected ? theme.primary : "transparent", borderWidth: 2 },
+      ]}
+      onPress={onPress}
+    >
+      <ThemedText
+        type="body"
+        style={{ color: isSelected ? theme.primary : theme.text, fontWeight: isSelected ? "600" : "400" }}
+      >
+        {label}
+      </ThemedText>
+      {isSelected ? <Feather name="check" size={20} color={theme.primary} /> : null}
+    </Pressable>
+  );
 
   return (
     <GradientBackground colors={isDark ? ["#2A2C2E", "#1F2123"] : GradientPresets.peach}>
@@ -82,70 +189,263 @@ export default function ProfileScreen() {
         </View>
 
         <View style={[styles.card, { backgroundColor: theme.backgroundDefault }]}>
-          <View style={styles.avatarSection}>
+          <Pressable
+            style={styles.avatarSection}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setEditFamilyName(settings.familyName);
+              setEditMemberCount(String(settings.familyMemberCount));
+              setActiveModal("family");
+            }}
+          >
             <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
-              <Feather name="user" size={40} color="#FFFFFF" />
+              <Feather name="users" size={40} color="#FFFFFF" />
             </View>
-            <ThemedText type="h3" style={styles.userName}>Family Account</ThemedText>
-            <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              Managing 4 family members
+            <ThemedText type="h3" style={styles.userName}>
+              {settings.familyName}
             </ThemedText>
-          </View>
+            <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              Managing {settings.familyMemberCount} family member
+              {settings.familyMemberCount !== 1 ? "s" : ""} - Tap to edit
+            </ThemedText>
+          </Pressable>
 
           <View style={styles.statsRow}>
             <View style={[styles.statCard, { backgroundColor: theme.backgroundSecondary }]}>
-              <ThemedText type="h3" style={{ color: theme.success }}>$3,500</ThemedText>
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>Income</ThemedText>
+              <ThemedText type="h3" style={{ color: theme.success }}>
+                ${totalIncome.toLocaleString()}
+              </ThemedText>
+              <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                Income
+              </ThemedText>
             </View>
             <View style={[styles.statCard, { backgroundColor: theme.backgroundSecondary }]}>
-              <ThemedText type="h3" style={{ color: theme.error }}>$1,203</ThemedText>
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>Expenses</ThemedText>
+              <ThemedText type="h3" style={{ color: theme.error }}>
+                ${totalExpenses.toLocaleString()}
+              </ThemedText>
+              <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                Expenses
+              </ThemedText>
             </View>
           </View>
 
-          <ThemedText type="h4" style={styles.sectionTitle}>Settings</ThemedText>
+          <ThemedText type="h4" style={styles.sectionTitle}>
+            Settings
+          </ThemedText>
 
           <SettingsItem
             icon="bell"
             title="Notifications"
-            subtitle="Manage your alerts"
-            onPress={handlePress}
+            subtitle={settings.notificationsEnabled ? "Enabled" : "Disabled"}
+            onPress={handleToggleNotifications}
+            showChevron={false}
+            rightElement={
+              <Switch
+                value={settings.notificationsEnabled}
+                onValueChange={handleToggleNotifications}
+                trackColor={{ false: theme.backgroundTertiary, true: theme.primary + "80" }}
+                thumbColor={settings.notificationsEnabled ? theme.primary : theme.textSecondary}
+              />
+            }
           />
           <SettingsItem
             icon="shield"
             title="Privacy"
-            subtitle="Control your data"
-            onPress={handlePress}
+            subtitle={privacyModeLabels[settings.privacyMode]}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setActiveModal("privacy");
+            }}
           />
           <SettingsItem
             icon="map-pin"
             title="Location Accuracy"
-            subtitle="High precision"
-            onPress={handlePress}
+            subtitle={locationAccuracyLabels[settings.locationAccuracy]}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setActiveModal("location");
+            }}
           />
           <SettingsItem
             icon="dollar-sign"
             title="Currency"
-            subtitle="USD - United States Dollar"
-            onPress={handlePress}
+            subtitle={currencyNames[settings.currency]}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setActiveModal("currency");
+            }}
           />
           <SettingsItem
             icon="help-circle"
             title="Help & Support"
-            onPress={handlePress}
+            onPress={() => Haptics.selectionAsync()}
           />
 
           <View style={styles.dangerSection}>
             <SettingsItem
-              icon="log-out"
-              title="Log Out"
-              onPress={handlePress}
+              icon="trash-2"
+              title="Clear All Data"
+              onPress={handleClearData}
               showChevron={false}
               danger={true}
             />
           </View>
         </View>
       </KeyboardAwareScrollViewCompat>
+
+      <Modal
+        visible={activeModal === "privacy"}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setActiveModal(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}>
+            <ThemedText type="h3" style={styles.modalTitle}>
+              Privacy Settings
+            </ThemedText>
+            <ThemedText type="small" style={[styles.modalSubtitle, { color: theme.textSecondary }]}>
+              Control who can see your activity
+            </ThemedText>
+            {renderOptionItem("Public", settings.privacyMode === "public", () =>
+              handlePrivacyChange("public")
+            )}
+            {renderOptionItem("Family only", settings.privacyMode === "friends", () =>
+              handlePrivacyChange("friends")
+            )}
+            {renderOptionItem("Private", settings.privacyMode === "private", () =>
+              handlePrivacyChange("private")
+            )}
+            <Button
+              variant="secondary"
+              onPress={() => setActiveModal(null)}
+              style={styles.modalButton}
+            >
+              Cancel
+            </Button>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={activeModal === "location"}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setActiveModal(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}>
+            <ThemedText type="h3" style={styles.modalTitle}>
+              Location Accuracy
+            </ThemedText>
+            <ThemedText type="small" style={[styles.modalSubtitle, { color: theme.textSecondary }]}>
+              Higher accuracy uses more battery
+            </ThemedText>
+            {renderOptionItem("High precision", settings.locationAccuracy === "high", () =>
+              handleLocationChange("high")
+            )}
+            {renderOptionItem("Balanced", settings.locationAccuracy === "medium", () =>
+              handleLocationChange("medium")
+            )}
+            {renderOptionItem("Battery saver", settings.locationAccuracy === "low", () =>
+              handleLocationChange("low")
+            )}
+            <Button
+              variant="secondary"
+              onPress={() => setActiveModal(null)}
+              style={styles.modalButton}
+            >
+              Cancel
+            </Button>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={activeModal === "currency"}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setActiveModal(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}>
+            <ThemedText type="h3" style={styles.modalTitle}>
+              Currency
+            </ThemedText>
+            <ThemedText type="small" style={[styles.modalSubtitle, { color: theme.textSecondary }]}>
+              Choose your preferred currency
+            </ThemedText>
+            {(["USD", "EUR", "GBP", "CAD", "AUD"] as const).map((curr) =>
+              renderOptionItem(currencyNames[curr], settings.currency === curr, () =>
+                handleCurrencyChange(curr)
+              )
+            )}
+            <Button
+              variant="secondary"
+              onPress={() => setActiveModal(null)}
+              style={styles.modalButton}
+            >
+              Cancel
+            </Button>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={activeModal === "family"}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setActiveModal(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}>
+            <ThemedText type="h3" style={styles.modalTitle}>
+              Edit Family Info
+            </ThemedText>
+            <View style={styles.inputGroup}>
+              <ThemedText type="small" style={[styles.inputLabel, { color: theme.textSecondary }]}>
+                Family Name
+              </ThemedText>
+              <TextInput
+                style={[
+                  styles.textInput,
+                  { backgroundColor: theme.backgroundSecondary, color: theme.text },
+                ]}
+                value={editFamilyName}
+                onChangeText={setEditFamilyName}
+                placeholder="Family Account"
+                placeholderTextColor={theme.textSecondary}
+              />
+            </View>
+            <View style={styles.inputGroup}>
+              <ThemedText type="small" style={[styles.inputLabel, { color: theme.textSecondary }]}>
+                Number of Family Members
+              </ThemedText>
+              <TextInput
+                style={[
+                  styles.textInput,
+                  { backgroundColor: theme.backgroundSecondary, color: theme.text },
+                ]}
+                value={editMemberCount}
+                onChangeText={setEditMemberCount}
+                placeholder="1"
+                placeholderTextColor={theme.textSecondary}
+                keyboardType="number-pad"
+              />
+            </View>
+            <Button onPress={handleSaveFamilyInfo} style={styles.modalButton}>
+              Save Changes
+            </Button>
+            <Button
+              variant="secondary"
+              onPress={() => setActiveModal(null)}
+              style={styles.modalButton}
+            >
+              Cancel
+            </Button>
+          </View>
+        </View>
+      </Modal>
     </GradientBackground>
   );
 }
@@ -223,5 +523,46 @@ const styles = StyleSheet.create({
   },
   dangerSection: {
     marginTop: Spacing.xl,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "flex-end",
+  },
+  modalContent: {
+    borderTopLeftRadius: BorderRadius["3xl"],
+    borderTopRightRadius: BorderRadius["3xl"],
+    padding: Spacing.xl,
+    paddingBottom: Spacing["4xl"],
+  },
+  modalTitle: {
+    textAlign: "center",
+    marginBottom: Spacing.xs,
+  },
+  modalSubtitle: {
+    textAlign: "center",
+    marginBottom: Spacing.xl,
+  },
+  optionItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: Spacing.lg,
+    borderRadius: BorderRadius.lg,
+    marginBottom: Spacing.sm,
+  },
+  modalButton: {
+    marginTop: Spacing.md,
+  },
+  inputGroup: {
+    marginBottom: Spacing.lg,
+  },
+  inputLabel: {
+    marginBottom: Spacing.xs,
+  },
+  textInput: {
+    padding: Spacing.md,
+    borderRadius: BorderRadius.lg,
+    fontSize: 16,
   },
 });

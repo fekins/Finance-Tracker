@@ -12,13 +12,15 @@ import { queryClient } from "@/lib/query-client";
 import RootStackNavigator from "@/navigation/RootStackNavigator";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { BudgetProvider } from "@/context/BudgetContext";
+import { SettingsProvider } from "@/context/SettingsContext";
 
 export default function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <BudgetProvider>
-          <SafeAreaProvider>
+          <SettingsProvider>
+            <SafeAreaProvider>
             <GestureHandlerRootView style={styles.root}>
               <KeyboardProvider>
                 <NavigationContainer>
@@ -27,7 +29,8 @@ export default function App() {
                 <StatusBar style="auto" />
               </KeyboardProvider>
             </GestureHandlerRootView>
-          </SafeAreaProvider>
+            </SafeAreaProvider>
+          </SettingsProvider>
         </BudgetProvider>
       </QueryClientProvider>
     </ErrorBoundary>
