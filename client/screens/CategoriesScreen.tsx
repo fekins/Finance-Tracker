@@ -3,38 +3,56 @@ import { View, StyleSheet, ScrollView, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useNavigation } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
 import { GradientBackground, GradientPresets } from "@/components/GradientBackground";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { CategoryItem } from "@/components/CategoryItem";
+import { FloatingActionButton } from "@/components/FloatingActionButton";
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
+import { useBudget } from "@/context/BudgetContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import { categories, sampleTransactions } from "@/data/budgetData";
 
 export default function CategoriesScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
+  const navigation = useNavigation<any>();
   const { theme, isDark } = useTheme();
   const [selectedTab, setSelectedTab] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
+
+  const { categories, transactions } = useBudget();
 
   const handleTabChange = (index: number) => {
     Haptics.selectionAsync();
     setSelectedTab(index);
   };
 
+  const handleAddTransaction = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    navigation.navigate("AddTransaction");
+  };
+
+  const transactionType = selectedTab === 0 ? "expense" : "income";
+
   const filteredCategories = categories
-    .filter((c) => c.type === (selectedTab === 0 ? "expense" : "income"))
+    .filter((c) => c.type === transactionType)
     .filter((c) =>
       c.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
   const getCategoryCount = (categoryId: string) => {
-    return sampleTransactions.filter((t) => t.categoryId === categoryId).length;
+    return transactions.filter((t) => t.categoryId === categoryId).length;
+  };
+
+  const getCategoryTotal = (categoryId: string) => {
+    return transactions
+      .filter((t) => t.categoryId === categoryId)
+      .reduce((sum, t) => sum + t.amount, 0);
   };
 
   return (
@@ -67,11 +85,19 @@ export default function CategoriesScreen() {
             <Feather name="search" size={18} color={theme.textSecondary} />
             <TextInput
               style={[styles.searchInput, { color: theme.text }]}
-              placeholder="Search"
+              placeholder="Search categories"
               placeholderTextColor={theme.textSecondary}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
+            {searchQuery.length > 0 && (
+              <Feather
+                name="x"
+                size={18}
+                color={theme.textSecondary}
+                onPress={() => setSearchQuery("")}
+              />
+            )}
           </View>
 
           <View style={styles.segmentContainer}>
@@ -82,17 +108,22 @@ export default function CategoriesScreen() {
             />
           </View>
 
-          {filteredCategories.map((category) => (
-            <CategoryItem
-              key={category.id}
-              icon={category.icon}
-              iconColor={category.color}
-              iconBackground={category.backgroundColor}
-              name={category.name}
-              count={getCategoryCount(category.id)}
-              onPress={() => Haptics.selectionAsync()}
-            />
-          ))}
+          {filteredCategories.map((category) => {
+            const count = getCategoryCount(category.id);
+            const total = getCategoryTotal(category.id);
+            return (
+              <CategoryItem
+                key={category.id}
+                icon={category.icon}
+                iconColor={category.color}
+                iconBackground={category.backgroundColor}
+                name={category.name}
+                count={count}
+                amount={count > 0 ? total : undefined}
+                onPress={() => Haptics.selectionAsync()}
+              />
+            );
+          })}
 
           {filteredCategories.length === 0 && (
             <View style={styles.emptyState}>
@@ -109,8 +140,18 @@ export default function CategoriesScreen() {
               </ThemedText>
             </View>
           )}
+
+          <View style={[styles.tipCard, { backgroundColor: theme.primary + "15" }]}>
+            <ThemedText type="body" style={{ color: theme.primary, fontWeight: "600" }}>
+              About Categories
+            </ThemedText>
+            <ThemedText type="small" style={{ color: theme.textSecondary, marginTop: Spacing.xs }}>
+              Categories help you organize and track where your money goes. Tap on a category to see all related transactions.
+            </ThemedText>
+          </View>
         </View>
       </ScrollView>
+      <FloatingActionButton onPress={handleAddTransaction} />
     </GradientBackground>
   );
 }
@@ -159,5 +200,10 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     marginTop: Spacing.lg,
+  },
+  tipCard: {
+    padding: Spacing.lg,
+    borderRadius: BorderRadius.lg,
+    marginTop: Spacing.xl,
   },
 });

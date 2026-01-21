@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, ScrollView, Pressable } from "react-native";
+import { View, StyleSheet, ScrollView, Pressable, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -8,15 +8,13 @@ import * as Haptics from "expo-haptics";
 import { useNavigation } from "@react-navigation/native";
 
 import { GradientBackground, GradientPresets } from "@/components/GradientBackground";
-import { Card } from "@/components/Card";
+import { FloatingActionButton } from "@/components/FloatingActionButton";
+import { EmptyState } from "@/components/EmptyState";
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
+import { useBudget } from "@/context/BudgetContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import {
-  sampleTransactions,
-  getTotalExpenses,
-  getTotalIncome,
-} from "@/data/budgetData";
+import { categories } from "@/data/budgetData";
 
 interface QuickActionCardProps {
   icon: keyof typeof Feather.glyphMap;
@@ -53,9 +51,10 @@ export default function HomeScreen() {
   const tabBarHeight = useBottomTabBarHeight();
   const { theme, isDark } = useTheme();
   const navigation = useNavigation<any>();
+  const { transactions, getTotalExpenses, getTotalIncome, deleteTransaction } = useBudget();
 
-  const totalExpenses = getTotalExpenses(sampleTransactions);
-  const totalIncome = getTotalIncome(sampleTransactions);
+  const totalExpenses = getTotalExpenses();
+  const totalIncome = getTotalIncome();
   const balance = totalIncome - totalExpenses;
 
   const handleQuickAction = (action: string) => {
@@ -66,7 +65,37 @@ export default function HomeScreen() {
       navigation.navigate("TrendsTab");
     } else if (action === "categories") {
       navigation.navigate("CategoriesTab");
+    } else if (action === "add") {
+      navigation.navigate("AddTransaction");
     }
+  };
+
+  const handleAddTransaction = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    navigation.navigate("AddTransaction");
+  };
+
+  const handleDeleteTransaction = (id: string, description: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(
+      "Delete Transaction",
+      `Are you sure you want to delete "${description}"?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            await deleteTransaction(id);
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          },
+        },
+      ]
+    );
+  };
+
+  const getCategoryInfo = (categoryId: string) => {
+    return categories.find((c) => c.id === categoryId);
   };
 
   return (
@@ -138,43 +167,65 @@ export default function HomeScreen() {
               title="Add Entry"
               description="Log new transaction"
               color="#AB47BC"
-              onPress={() => Haptics.selectionAsync()}
+              onPress={() => handleQuickAction("add")}
             />
           </View>
 
           <ThemedText type="h3" style={styles.sectionTitle}>Recent Transactions</ThemedText>
 
-          {sampleTransactions.slice(0, 5).map((transaction) => (
-            <Pressable
-              key={transaction.id}
-              style={({ pressed }) => [
-                styles.transactionItem,
-                { backgroundColor: theme.backgroundSecondary },
-                pressed && { opacity: 0.7 },
-              ]}
-              onPress={() => Haptics.selectionAsync()}
-            >
-              <View style={styles.transactionInfo}>
-                <ThemedText type="body" style={{ fontWeight: "500" }}>
-                  {transaction.description}
-                </ThemedText>
-                <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                  {transaction.date}
-                </ThemedText>
-              </View>
-              <ThemedText
-                type="body"
-                style={{
-                  fontWeight: "600",
-                  color: transaction.type === "income" ? theme.success : theme.error,
-                }}
-              >
-                {transaction.type === "income" ? "+" : "-"}${transaction.amount}
-              </ThemedText>
-            </Pressable>
-          ))}
+          {transactions.length === 0 ? (
+            <EmptyState
+              icon="credit-card"
+              title="No transactions yet"
+              description="Start tracking your family's income and expenses by adding your first transaction."
+              actionLabel="Add Transaction"
+              onAction={handleAddTransaction}
+            />
+          ) : (
+            transactions.slice(0, 10).map((transaction) => {
+              const category = getCategoryInfo(transaction.categoryId);
+              return (
+                <Pressable
+                  key={transaction.id}
+                  style={({ pressed }) => [
+                    styles.transactionItem,
+                    { backgroundColor: theme.backgroundSecondary },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                  onPress={() => Haptics.selectionAsync()}
+                  onLongPress={() => handleDeleteTransaction(transaction.id, transaction.description)}
+                >
+                  <View style={[styles.transactionIcon, { backgroundColor: category?.backgroundColor || theme.backgroundTertiary }]}>
+                    <Feather
+                      name={category?.icon || "circle"}
+                      size={18}
+                      color={category?.color || theme.textSecondary}
+                    />
+                  </View>
+                  <View style={styles.transactionInfo}>
+                    <ThemedText type="body" style={{ fontWeight: "500" }}>
+                      {transaction.description}
+                    </ThemedText>
+                    <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                      {transaction.date} - {category?.name || "Uncategorized"}
+                    </ThemedText>
+                  </View>
+                  <ThemedText
+                    type="body"
+                    style={{
+                      fontWeight: "600",
+                      color: transaction.type === "income" ? theme.success : theme.error,
+                    }}
+                  >
+                    {transaction.type === "income" ? "+" : "-"}${transaction.amount.toLocaleString()}
+                  </ThemedText>
+                </Pressable>
+              );
+            })
+          )}
         </View>
       </ScrollView>
+      <FloatingActionButton onPress={handleAddTransaction} />
     </GradientBackground>
   );
 }
@@ -256,10 +307,17 @@ const styles = StyleSheet.create({
   transactionItem: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     padding: Spacing.md,
     borderRadius: BorderRadius.lg,
     marginBottom: Spacing.sm,
+  },
+  transactionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.md,
   },
   transactionInfo: {
     flex: 1,

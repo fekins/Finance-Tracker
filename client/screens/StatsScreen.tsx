@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, Dimensions, Pressable } from "react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useNavigation } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
@@ -10,17 +11,12 @@ import { GradientBackground, GradientPresets } from "@/components/GradientBackgr
 import { DonutChart } from "@/components/DonutChart";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { CategoryItem } from "@/components/CategoryItem";
+import { EmptyState } from "@/components/EmptyState";
+import { FloatingActionButton } from "@/components/FloatingActionButton";
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
+import { useBudget } from "@/context/BudgetContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import {
-  sampleTransactions,
-  categories,
-  getExpensesByCategory,
-  getTotalExpenses,
-  getTotalIncome,
-  getCategoryById,
-} from "@/data/budgetData";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -28,43 +24,40 @@ export default function StatsScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
+  const navigation = useNavigation<any>();
   const { theme, isDark } = useTheme();
   const [selectedTab, setSelectedTab] = useState(0);
 
-  const totalExpenses = getTotalExpenses(sampleTransactions);
-  const totalIncome = getTotalIncome(sampleTransactions);
+  const {
+    transactions,
+    getTotalExpenses,
+    getTotalIncome,
+    getExpensesByCategory,
+    getIncomeByCategory,
+    getCategoryStats,
+  } = useBudget();
+
+  const totalExpenses = getTotalExpenses();
+  const totalIncome = getTotalIncome();
   const balance = totalIncome - totalExpenses;
-  const expensesByCategory = getExpensesByCategory(sampleTransactions);
 
-  const filteredTransactions = sampleTransactions.filter(
-    (t) => t.type === (selectedTab === 0 ? "expense" : "income")
-  );
-
-  const groupedByCategory = filteredTransactions.reduce((acc, t) => {
-    if (!acc[t.categoryId]) {
-      acc[t.categoryId] = { total: 0, count: 0 };
-    }
-    acc[t.categoryId].total += t.amount;
-    acc[t.categoryId].count += 1;
-    return acc;
-  }, {} as { [key: string]: { total: number; count: number } });
-
-  const categoryStats = Object.entries(groupedByCategory)
-    .map(([categoryId, stats]) => {
-      const category = getCategoryById(categoryId);
-      const total = selectedTab === 0 ? totalExpenses : totalIncome;
-      return {
-        category,
-        ...stats,
-        percentage: Math.round((stats.total / total) * 100),
-      };
-    })
-    .sort((a, b) => b.total - a.total);
+  const expensesByCategory = getExpensesByCategory();
+  const incomeByCategory = getIncomeByCategory();
+  const chartData = selectedTab === 0 ? expensesByCategory : incomeByCategory;
+  const categoryStats = getCategoryStats(selectedTab === 0 ? "expense" : "income");
 
   const handleTabChange = (index: number) => {
     Haptics.selectionAsync();
     setSelectedTab(index);
   };
+
+  const handleAddTransaction = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    navigation.navigate("AddTransaction");
+  };
+
+  const hasData = transactions.length > 0;
+  const hasCurrentTypeData = categoryStats.length > 0;
 
   return (
     <GradientBackground colors={isDark ? ["#2A2C2E", "#1F2123"] : GradientPresets.peach}>
@@ -89,7 +82,7 @@ export default function StatsScreen() {
         <View style={[styles.card, { backgroundColor: theme.backgroundDefault }]}>
           <View style={styles.dateRow}>
             <ThemedText type="body" style={{ color: theme.primary }}>
-              - 2025/01/21
+              {new Date().toLocaleDateString("en-US", { year: "numeric", month: "2-digit", day: "2-digit" })}
             </ThemedText>
           </View>
 
@@ -113,13 +106,17 @@ export default function StatsScreen() {
             </View>
           </View>
 
-          <View style={styles.chartContainer}>
-            <DonutChart
-              data={expensesByCategory}
-              size={180}
-              strokeWidth={35}
-            />
-          </View>
+          {hasData && hasCurrentTypeData ? (
+            <View style={styles.chartContainer}>
+              <DonutChart
+                data={chartData}
+                size={180}
+                strokeWidth={35}
+                centerValue={`$${selectedTab === 0 ? totalExpenses.toLocaleString() : totalIncome.toLocaleString()}`}
+                centerLabel={selectedTab === 0 ? "Expenses" : "Income"}
+              />
+            </View>
+          ) : null}
 
           <View style={styles.segmentContainer}>
             <SegmentedControl
@@ -129,34 +126,55 @@ export default function StatsScreen() {
             />
           </View>
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.showAllButton,
-              { backgroundColor: theme.backgroundSecondary },
-              pressed && { opacity: 0.7 },
-            ]}
-            onPress={() => Haptics.selectionAsync()}
-          >
-            <ThemedText type="body">Show All</ThemedText>
-            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
-          </Pressable>
-
-          {categoryStats.map((stat) =>
-            stat.category ? (
-              <CategoryItem
-                key={stat.category.id}
-                icon={stat.category.icon}
-                iconColor={stat.category.color}
-                iconBackground={stat.category.backgroundColor}
-                name={stat.category.name}
-                amount={-stat.total}
-                percentage={stat.percentage}
+          {!hasData ? (
+            <EmptyState
+              icon="pie-chart"
+              title="No data to visualize"
+              description="Add some transactions to see your spending breakdown and statistics."
+              actionLabel="Add Transaction"
+              onAction={handleAddTransaction}
+            />
+          ) : !hasCurrentTypeData ? (
+            <EmptyState
+              icon={selectedTab === 0 ? "shopping-cart" : "dollar-sign"}
+              title={`No ${selectedTab === 0 ? "expenses" : "income"} yet`}
+              description={`Add some ${selectedTab === 0 ? "expenses" : "income"} to see statistics.`}
+              actionLabel="Add Transaction"
+              onAction={handleAddTransaction}
+            />
+          ) : (
+            <>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.showAllButton,
+                  { backgroundColor: theme.backgroundSecondary },
+                  pressed && { opacity: 0.7 },
+                ]}
                 onPress={() => Haptics.selectionAsync()}
-              />
-            ) : null
+              >
+                <ThemedText type="body">Show All</ThemedText>
+                <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+              </Pressable>
+
+              {categoryStats.map((stat) =>
+                stat.category ? (
+                  <CategoryItem
+                    key={stat.category.id}
+                    icon={stat.category.icon}
+                    iconColor={stat.category.color}
+                    iconBackground={stat.category.backgroundColor}
+                    name={stat.category.name}
+                    amount={stat.total}
+                    percentage={stat.percentage}
+                    onPress={() => Haptics.selectionAsync()}
+                  />
+                ) : null
+              )}
+            </>
           )}
         </View>
       </ScrollView>
+      <FloatingActionButton onPress={handleAddTransaction} />
     </GradientBackground>
   );
 }
