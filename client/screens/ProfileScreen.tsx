@@ -5,6 +5,7 @@ import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as WebBrowser from "expo-web-browser";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 import { GradientBackground, GradientPresets } from "@/components/GradientBackground";
@@ -279,7 +280,14 @@ export default function ProfileScreen() {
           <SettingsItem
             icon="help-circle"
             title="Help & Support"
-            onPress={() => Haptics.selectionAsync()}
+            subtitle="Get help with your account"
+            onPress={async () => {
+              Haptics.selectionAsync();
+              const supportUrl = process.env.EXPO_PUBLIC_DOMAIN 
+                ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` 
+                : "https://replit.com";
+              await WebBrowser.openBrowserAsync(supportUrl);
+            }}
           />
 
           <View style={styles.dangerSection}>
