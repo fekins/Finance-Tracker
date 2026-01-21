@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, ScrollView, Pressable, Alert } from "react-native";
+import { View, StyleSheet, ScrollView, Pressable, Alert, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -15,6 +15,8 @@ import { useTheme } from "@/hooks/useTheme";
 import { useBudget } from "@/context/BudgetContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { categories } from "@/data/budgetData";
+
+import appIcon from "../../assets/images/icon.png";
 
 interface QuickActionCardProps {
   icon: keyof typeof Feather.glyphMap;
@@ -110,12 +112,17 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <ThemedText type="h1" style={styles.heroTitle} darkColor="#FFFFFF" lightColor="#FFFFFF">
-            Finance
-          </ThemedText>
-          <ThemedText type="h1" style={styles.heroTitle} darkColor="#FFFFFF" lightColor="#FFFFFF">
-            Tracker
-          </ThemedText>
+          <View style={styles.headerRow}>
+            <Image source={appIcon} style={styles.appIcon} />
+            <View>
+              <ThemedText type="h1" style={styles.heroTitle} darkColor="#FFFFFF" lightColor="#FFFFFF">
+                Finance
+              </ThemedText>
+              <ThemedText type="h1" style={styles.heroTitle} darkColor="#FFFFFF" lightColor="#FFFFFF">
+                Tracker
+              </ThemedText>
+            </View>
+          </View>
         </View>
 
         <View style={[styles.card, { backgroundColor: theme.backgroundDefault }]}>
@@ -237,6 +244,16 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: Spacing.xl,
     marginBottom: Spacing["2xl"],
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.lg,
+  },
+  appIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: BorderRadius.lg,
   },
   heroTitle: {
     fontSize: 36,
