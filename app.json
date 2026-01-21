@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Family Tracker",
-    "slug": "family-tracker",
+    "name": "Finance Tracker",
+    "slug": "finance-tracker",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "familytracker",
+    "scheme": "financetracker",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {

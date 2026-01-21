@@ -1,4 +1,4 @@
-# Family Tracker App
+# Finance Tracker App
 
 ## Overview
 

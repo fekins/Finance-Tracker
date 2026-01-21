@@ -111,10 +111,10 @@ export default function HomeScreen() {
       >
         <View style={styles.header}>
           <ThemedText type="h1" style={styles.heroTitle} darkColor="#FFFFFF" lightColor="#FFFFFF">
-            Family
+            Finance
           </ThemedText>
           <ThemedText type="h1" style={styles.heroTitle} darkColor="#FFFFFF" lightColor="#FFFFFF">
-            Budget
+            Tracker
           </ThemedText>
         </View>
 
