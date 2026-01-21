@@ -1,32 +1,73 @@
 import { Platform } from "react-native";
 
-const tintColorLight = "#007AFF";
-const tintColorDark = "#0A84FF";
+const tintColorLight = "#FF9B7D";
+const tintColorDark = "#FFB299";
 
 export const Colors = {
   light: {
-    text: "#11181C",
+    text: "#2D2D2D",
+    textSecondary: "#7A7A7A",
     buttonText: "#FFFFFF",
-    tabIconDefault: "#687076",
+    tabIconDefault: "#9BA1A6",
     tabIconSelected: tintColorLight,
-    link: "#007AFF",
-    backgroundRoot: "#FFFFFF", // Elevation 0
-    backgroundDefault: "#F2F2F2", // Elevation 1
-    backgroundSecondary: "#E6E6E6", // Elevation 2
-    backgroundTertiary: "#D9D9D9", // Elevation 3
+    link: "#FF9B7D",
+    primary: "#FF9B7D",
+    primaryDark: "#E6826A",
+    backgroundRoot: "#FFFBF7",
+    backgroundDefault: "#FFFFFF",
+    backgroundSecondary: "#FFF5F0",
+    backgroundTertiary: "#FFE8E0",
+    success: "#4CAF50",
+    warning: "#FF9800",
+    error: "#E53935",
+    offline: "#9E9E9E",
   },
   dark: {
     text: "#ECEDEE",
+    textSecondary: "#9BA1A6",
     buttonText: "#FFFFFF",
     tabIconDefault: "#9BA1A6",
     tabIconSelected: tintColorDark,
-    link: "#0A84FF",
-    backgroundRoot: "#1F2123", // Elevation 0
-    backgroundDefault: "#2A2C2E", // Elevation 1
-    backgroundSecondary: "#353739", // Elevation 2
-    backgroundTertiary: "#404244", // Elevation 3
+    link: "#FFB299",
+    primary: "#FFB299",
+    primaryDark: "#FF9B7D",
+    backgroundRoot: "#1F2123",
+    backgroundDefault: "#2A2C2E",
+    backgroundSecondary: "#353739",
+    backgroundTertiary: "#404244",
+    success: "#66BB6A",
+    warning: "#FFA726",
+    error: "#EF5350",
+    offline: "#757575",
   },
 };
+
+export const CategoryColors = {
+  rent: "#FFB74D",
+  shopping: "#E53935",
+  groceries: "#42A5F5",
+  foodDrink: "#AB47BC",
+  transport: "#26A69A",
+  internet: "#7CB342",
+  entertainment: "#FF7043",
+  kids: "#FFEE58",
+  clothes: "#FF7043",
+  gifts: "#FFEB3B",
+  sports: "#2196F3",
+  fuel: "#5C6BC0",
+  other: "#78909C",
+};
+
+export const ChartColors = [
+  "#E53935",
+  "#42A5F5",
+  "#66BB6A",
+  "#FFB74D",
+  "#AB47BC",
+  "#26A69A",
+  "#FFEE58",
+  "#FF7043",
+];
 
 export const Spacing = {
   xs: 4,

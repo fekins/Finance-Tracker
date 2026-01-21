@@ -5,10 +5,16 @@ import { BlurView } from "expo-blur";
 import { Platform, StyleSheet } from "react-native";
 import HomeStackNavigator from "@/navigation/HomeStackNavigator";
 import ProfileStackNavigator from "@/navigation/ProfileStackNavigator";
+import BudgetStackNavigator from "@/navigation/BudgetStackNavigator";
+import TrendsStackNavigator from "@/navigation/TrendsStackNavigator";
+import CategoriesStackNavigator from "@/navigation/CategoriesStackNavigator";
 import { useTheme } from "@/hooks/useTheme";
 
 export type MainTabParamList = {
   HomeTab: undefined;
+  StatsTab: undefined;
+  TrendsTab: undefined;
+  CategoriesTab: undefined;
   ProfileTab: undefined;
 };
 
@@ -19,7 +25,7 @@ export default function MainTabNavigator() {
 
   return (
     <Tab.Navigator
-      initialRouteName="HomeTab"
+      initialRouteName="StatsTab"
       screenOptions={{
         tabBarActiveTintColor: theme.tabIconSelected,
         tabBarInactiveTintColor: theme.tabIconDefault,
@@ -50,6 +56,36 @@ export default function MainTabNavigator() {
           title: "Home",
           tabBarIcon: ({ color, size }) => (
             <Feather name="home" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="StatsTab"
+        component={BudgetStackNavigator}
+        options={{
+          title: "Stats",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="pie-chart" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="TrendsTab"
+        component={TrendsStackNavigator}
+        options={{
+          title: "Trends",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="trending-up" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="CategoriesTab"
+        component={CategoriesStackNavigator}
+        options={{
+          title: "Categories",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="grid" size={size} color={color} />
           ),
         }}
       />
