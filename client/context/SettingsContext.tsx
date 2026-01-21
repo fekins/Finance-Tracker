@@ -21,7 +21,7 @@ const defaultSettings: Settings = {
   privacyMode: "friends",
   locationAccuracy: "high",
   currency: "USD",
-  familyName: "Family Account",
+  familyName: "Account",
   familyMemberCount: 1,
 };
 

@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { View, StyleSheet, Pressable, Modal, Alert, Switch, TextInput } from "react-native";
+import { View, StyleSheet, Pressable, Modal, Alert, Switch, TextInput, Platform, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 import { GradientBackground, GradientPresets } from "@/components/GradientBackground";
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
@@ -205,7 +206,7 @@ export default function ProfileScreen() {
               {settings.familyName}
             </ThemedText>
             <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              Managing {settings.familyMemberCount} family member
+              {settings.familyMemberCount} household member
               {settings.familyMemberCount !== 1 ? "s" : ""} - Tap to edit
             </ThemedText>
           </Pressable>
@@ -397,54 +398,64 @@ export default function ProfileScreen() {
         transparent
         onRequestClose={() => setActiveModal(null)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}>
-            <ThemedText type="h3" style={styles.modalTitle}>
-              Edit Family Info
-            </ThemedText>
-            <View style={styles.inputGroup}>
-              <ThemedText type="small" style={[styles.inputLabel, { color: theme.textSecondary }]}>
-                Family Name
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior="padding"
+          keyboardVerticalOffset={0}
+        >
+          <ScrollView
+            contentContainerStyle={styles.modalScrollContent}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+          >
+            <View style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}>
+              <ThemedText type="h3" style={styles.modalTitle}>
+                Edit Account Info
               </ThemedText>
-              <TextInput
-                style={[
-                  styles.textInput,
-                  { backgroundColor: theme.backgroundSecondary, color: theme.text },
-                ]}
-                value={editFamilyName}
-                onChangeText={setEditFamilyName}
-                placeholder="Family Account"
-                placeholderTextColor={theme.textSecondary}
-              />
+              <View style={styles.inputGroup}>
+                <ThemedText type="small" style={[styles.inputLabel, { color: theme.textSecondary }]}>
+                  Account Name
+                </ThemedText>
+                <TextInput
+                  style={[
+                    styles.textInput,
+                    { backgroundColor: theme.backgroundSecondary, color: theme.text },
+                  ]}
+                  value={editFamilyName}
+                  onChangeText={setEditFamilyName}
+                  placeholder="Account"
+                  placeholderTextColor={theme.textSecondary}
+                />
+              </View>
+              <View style={styles.inputGroup}>
+                <ThemedText type="small" style={[styles.inputLabel, { color: theme.textSecondary }]}>
+                  Household Size
+                </ThemedText>
+                <TextInput
+                  style={[
+                    styles.textInput,
+                    { backgroundColor: theme.backgroundSecondary, color: theme.text },
+                  ]}
+                  value={editMemberCount}
+                  onChangeText={setEditMemberCount}
+                  placeholder="1"
+                  placeholderTextColor={theme.textSecondary}
+                  keyboardType="number-pad"
+                />
+              </View>
+              <Button onPress={handleSaveFamilyInfo} style={styles.modalButton}>
+                Save Changes
+              </Button>
+              <Button
+                variant="secondary"
+                onPress={() => setActiveModal(null)}
+                style={styles.modalButton}
+              >
+                Cancel
+              </Button>
             </View>
-            <View style={styles.inputGroup}>
-              <ThemedText type="small" style={[styles.inputLabel, { color: theme.textSecondary }]}>
-                Number of Family Members
-              </ThemedText>
-              <TextInput
-                style={[
-                  styles.textInput,
-                  { backgroundColor: theme.backgroundSecondary, color: theme.text },
-                ]}
-                value={editMemberCount}
-                onChangeText={setEditMemberCount}
-                placeholder="1"
-                placeholderTextColor={theme.textSecondary}
-                keyboardType="number-pad"
-              />
-            </View>
-            <Button onPress={handleSaveFamilyInfo} style={styles.modalButton}>
-              Save Changes
-            </Button>
-            <Button
-              variant="secondary"
-              onPress={() => setActiveModal(null)}
-              style={styles.modalButton}
-            >
-              Cancel
-            </Button>
-          </View>
-        </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
     </GradientBackground>
   );
@@ -527,6 +538,10 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "flex-end",
+  },
+  modalScrollContent: {
+    flexGrow: 1,
     justifyContent: "flex-end",
   },
   modalContent: {
